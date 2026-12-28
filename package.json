@@ -5,16 +5,107 @@
   "version": "0.0.1",
   "publisher": "your-publisher-id",
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Other"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
   "main": "./dist/extension.js",
+  "activationEvents": [],
   "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "serviceBusExplorer",
+          "title": "Service Bus Explorer",
+          "icon": "media/service-bus.svg"
+        }
+      ]
+    },
+    "views": {
+      "serviceBusExplorer": [
+        {
+          "id": "serviceBusExplorer.view",
+          "name": "Namespaces",
+          "icon": "media/service-bus.svg"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "serviceBusExplorer.view",
+        "contents": "No Service Bus connections yet.\n[Add Connection](command:serviceBusExplorer.addConnection)\nConnection strings are stored in VS Code's secret storage. Listing entities needs a key with Manage rights."
+      }
+    ],
     "commands": [
       {
-        "command": "serviceBusExplorer.testConnection",
-        "title": "Service Bus: Test Connection (list queues and topics)"
+        "command": "serviceBusExplorer.addConnection",
+        "title": "Add Connection",
+        "category": "Service Bus",
+        "icon": "$(add)"
+      },
+      {
+        "command": "serviceBusExplorer.removeConnection",
+        "title": "Remove Connection",
+        "category": "Service Bus",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "serviceBusExplorer.renameConnection",
+        "title": "Rename Connection",
+        "category": "Service Bus",
+        "icon": "$(edit)"
+      },
+      {
+        "command": "serviceBusExplorer.refresh",
+        "title": "Refresh",
+        "category": "Service Bus",
+        "icon": "$(refresh)"
       }
-    ]
+    ],
+    "menus": {
+      "view/title": [
+        {
+          "command": "serviceBusExplorer.addConnection",
+          "when": "view == serviceBusExplorer.view",
+          "group": "navigation@1"
+        },
+        {
+          "command": "serviceBusExplorer.refresh",
+          "when": "view == serviceBusExplorer.view",
+          "group": "navigation@2"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "serviceBusExplorer.refresh",
+          "when": "view == serviceBusExplorer.view && viewItem =~ /^(connection|queue|topic|subscription|error)$/",
+          "group": "inline"
+        },
+        {
+          "command": "serviceBusExplorer.renameConnection",
+          "when": "view == serviceBusExplorer.view && viewItem == connection",
+          "group": "1_manage@1"
+        },
+        {
+          "command": "serviceBusExplorer.removeConnection",
+          "when": "view == serviceBusExplorer.view && viewItem == connection",
+          "group": "1_manage@2"
+        },
+        {
+          "command": "serviceBusExplorer.refresh",
+          "when": "view == serviceBusExplorer.view && viewItem =~ /^(connection|queue|topic|subscription)$/",
+          "group": "2_refresh"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "serviceBusExplorer.refresh",
+          "when": "false"
+        }
+      ]
+    }
   },
   "scripts": {
     "build": "node esbuild.mjs",

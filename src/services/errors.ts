@@ -1,6 +1,36 @@
-/** Returns a human-readable message for any thrown value. */
+const ACCESS_DENIED =
+  "Access denied: the key lacks the rights this needs. Listing entities needs a Manage key; " +
+  "sending needs Send; peeking and receiving need Listen.";
+const NOT_FOUND = "Entity not found: it may have been deleted or renamed. Refresh the explorer.";
+const UNREACHABLE =
+  "Cannot reach the namespace: check the host name and your network, or that the emulator is running.";
+
+/** SDK error codes (ServiceBusError.code / RestError.code) mapped to actionable text. */
+const MESSAGES_BY_CODE = new Map<unknown, string>(Object.entries({
+  UnauthorizedAccess: ACCESS_DENIED,
+  MessagingEntityNotFound: NOT_FOUND,
+  ServiceCommunicationProblem: UNREACHABLE,
+  ENOTFOUND: UNREACHABLE,
+  ECONNREFUSED: UNREACHABLE,
+  ETIMEDOUT: UNREACHABLE,
+  MessageLockLost: "Message lock lost: the lock expired or the session was closed. Receive the message again.",
+  MessageSizeExceeded: "Message too large: the broker rejected the payload size for this tier.",
+}));
+
+const MESSAGES_BY_STATUS = new Map<unknown, string>([[401, ACCESS_DENIED], [403, ACCESS_DENIED], [404, NOT_FOUND]]);
+
+/**
+ * Returns a user-facing message for any thrown value. Azure SDK errors are recognised by their
+ * `code` / `statusCode` fields (duck-typed, so this file stays SDK-free) and mapped to actionable
+ * text; anything else keeps its own message.
+ * @example
+ * describeError(Object.assign(new Error("401"), { statusCode: 401 })) // "Access denied: ..."
+ */
 export function describeError(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
+  if (!(error instanceof Error)) return String(error);
+  if (error.name === "AbortError") return "Cancelled.";
+  const { code, statusCode } = error as { code?: unknown; statusCode?: unknown };
+  return MESSAGES_BY_CODE.get(code) ?? MESSAGES_BY_STATUS.get(statusCode) ?? error.message;
 }
 
 /** The connection string is empty or malformed. Messages never contain secret values. */
