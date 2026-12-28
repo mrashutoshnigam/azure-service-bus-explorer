@@ -18,7 +18,7 @@ const options = {
 /** Webview bundles: browser IIFE scripts and their CSS, served from dist/webview (the only localResourceRoot). */
 /** @type {import("esbuild").BuildOptions} */
 const webviewOptions = {
-  entryPoints: ["src/ui/webview/entity.ts", "src/ui/webview/entity.css"],
+  entryPoints: ["src/ui/webview/entity.ts", "src/ui/webview/entity.css", "src/ui/webview/send.ts", "src/ui/webview/send.css"],
   bundle: true,
   outdir: "dist/webview",
   format: "iife",

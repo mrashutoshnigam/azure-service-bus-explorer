@@ -98,7 +98,14 @@ function renderHeader(): HTMLElement {
     counts && `Active ${counts.active} · Dead-letter ${counts.deadLetter}${counts.scheduled !== undefined ? ` · Scheduled ${counts.scheduled}` : ""}`,
     header.subscriptionCount !== undefined && `${header.subscriptionCount} subscriptions`,
   );
-  const controls = h("div", { class: "controls" }, button("Refresh", () => post({ type: "refresh" }), { title: "Reload counts and messages" }));
+  const sendTitle = header.kind === "subscription" ? "Send to this subscription's topic (all matching subscriptions receive it)" : "Send messages";
+  const controls = h(
+    "div",
+    { class: "controls" },
+    button("Refresh", () => post({ type: "refresh" }), { title: "Reload counts and messages" }),
+    // Opens another panel, so it stays enabled while this one is busy.
+    button("Send…", () => post({ type: "openSend" }), { title: sendTitle, disabled: false }),
+  );
   if (canPeek) {
     controls.append(
       segmented("Queue", [["Normal", !deadLetter], ["Dead-letter", deadLetter]], (i) => post({ type: "setView", deadLetter: i === 1, mode })),

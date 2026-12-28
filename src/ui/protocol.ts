@@ -83,7 +83,8 @@ export type EntityIn =
   | { type: "setView"; deadLetter: boolean; mode: ViewMode }
   | { type: "receive"; max: number }
   | { type: "settle"; action: SettleAction; seq: string[] }
-  | { type: "resubmit"; seq: string[]; regenerateMessageId: boolean };
+  | { type: "resubmit"; seq: string[]; regenerateMessageId: boolean }
+  | { type: "openSend" };
 
 /** Host → webview. */
 export type EntityOut =
@@ -109,6 +110,7 @@ export function parseEntityIn(value: unknown): EntityIn {
     case "ready":
     case "refresh":
     case "loadMore":
+    case "openSend":
       return { type: m.type };
     case "setView":
       if (typeof m.deadLetter !== "boolean") invalid("deadLetter must be a boolean");

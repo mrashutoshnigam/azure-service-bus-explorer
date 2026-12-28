@@ -5,6 +5,8 @@ import { panelTargetFor } from "./ui/entityController";
 import { EntityPanels } from "./ui/entityPanel";
 import { ExplorerTree } from "./ui/explorerTree";
 import { GatewayRegistry } from "./ui/gatewayRegistry";
+import { sendTargetFor } from "./ui/sendController";
+import { SendPanels } from "./ui/sendPanel";
 import type { TreeNode } from "./ui/treeModel";
 
 let gateways: GatewayRegistry | undefined;
@@ -15,7 +17,13 @@ export function activate(context: vscode.ExtensionContext): void {
   gateways = new GatewayRegistry(store);
   const registry = gateways;
   const tree = new ExplorerTree(store, registry);
-  const panels = new EntityPanels(context.extensionUri, registry);
+  const sendPanels = new SendPanels(context.extensionUri, registry);
+  const showSend = (connectionId: string, entity: Parameters<typeof sendTargetFor>[0], name: string) =>
+    sendPanels.show(connectionId, sendTargetFor(entity), name).catch((error: unknown) => {
+      void vscode.window.showErrorMessage(describeError(error));
+    });
+  const panels = new EntityPanels(context.extensionUri, registry, (id, entity, name) => void showSend(id, entity, name));
+  const connectionName = (id: string) => store.list().find((c) => c.id === id)?.name ?? "";
 
   const command = (id: string, run: (node?: TreeNode) => Promise<void> | void) =>
     vscode.commands.registerCommand(`serviceBusExplorer.${id}`, async (node?: TreeNode) => {
@@ -29,6 +37,7 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(
     tree,
     panels,
+    sendPanels,
     vscode.window.createTreeView("serviceBusExplorer.view", { treeDataProvider: tree, showCollapseAll: true }),
     command("addConnection", async () => {
       const info = await addConnection(store);
@@ -44,6 +53,7 @@ export function activate(context: vscode.ExtensionContext): void {
       );
       if (confirmed !== "Remove") return;
       panels.closeConnection(target.id);
+      sendPanels.closeConnection(target.id);
       await registry.dispose(target.id);
       await store.remove(target.id);
       tree.refresh();
@@ -63,8 +73,13 @@ export function activate(context: vscode.ExtensionContext): void {
     command("open", async (node) => {
       const target = node && panelTargetFor(node);
       if (!target) return;
-      const name = store.list().find((c) => c.id === target.connectionId)?.name ?? "";
-      await panels.show(target, name);
+      await panels.show(target, connectionName(target.connectionId));
+    }),
+    command("sendMessage", async (node) => {
+      const target = node && panelTargetFor(node);
+      // Queues and topics only: sending "to a subscription" would really fan out through its topic.
+      if (!target || target.deadLetter || target.entity.kind === "subscription") return;
+      await showSend(target.connectionId, target.entity, connectionName(target.connectionId));
     }),
     command("refresh", async (node) => {
       if (node) {
