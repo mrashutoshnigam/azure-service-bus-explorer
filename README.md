@@ -2,14 +2,15 @@
 
 Browse an Azure Service Bus namespace from VS Code: see queues, topics and subscriptions with message counts, peek and receive messages, complete / abandon / dead-letter them, resubmit from the dead-letter queue, and send single or batched messages with `{{placeholders}}`.
 
+This is an independent project, not affiliated with or endorsed by Microsoft.
+
 ## Install
 
+Install [Azure Service Bus Lens](https://marketplace.visualstudio.com/items?itemName=mrashutoshnigam.azure-service-bus-lens) from the VS Code Marketplace, or run:
+
 ```bash
-npm install
-npm run package                     # produces azure-service-bus-lens-<version>.vsix
-code --install-extension azure-service-bus-lens-0.0.4.vsix
+code --install-extension mrashutoshnigam.azure-service-bus-lens
 ```
-Or open this folder in VS Code and press **F5** to run it in an Extension Development Host window.
 
 ## Use
 
@@ -48,11 +49,14 @@ Entities come from `emulator/Config.json` (`queue.1`, `topic.1/subscription.1`) 
 ## Develop
 
 ```bash
+npm install
 npm run typecheck        # extension + webview scripts
 npm test                 # unit tests, no network
 npm run build            # dist/extension.js and dist/webview/*
 npm run watch
+npm run package          # azure-service-bus-lens-<version>.vsix
 ```
+Press **F5** in VS Code to run the extension in an Extension Development Host window.
 
 | Path | Purpose |
 |---|---|
