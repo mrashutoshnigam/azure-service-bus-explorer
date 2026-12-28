@@ -3,14 +3,27 @@
   "displayName": "Azure Service Bus Lens",
   "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
   "icon": "media/icon.png",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "publisher": "mrashutoshnigam",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/mrashutoshnigam/azure-service-bus-explorer.git"
+  },
   "engines": {
     "vscode": "^1.90.0"
   },
   "categories": [
-    "Other"
+    "Azure"
+  ],
+  "keywords": [
+    "azure",
+    "service bus",
+    "servicebus",
+    "queue",
+    "topic",
+    "dead-letter",
+    "messaging"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [],
@@ -144,7 +157,7 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/ui/webview",
     "test": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
-    "package": "vsce package --no-dependencies --allow-missing-repository --skip-license",
+    "package": "vsce package --no-dependencies",
     "vscode:prepublish": "npm run build"
   },
   "dependencies": {
