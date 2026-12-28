@@ -275,3 +275,10 @@ table.props td:last-child {
   white-space: nowrap;
   word-break: normal;
 }
+
+/* High-contrast themes set selection backgrounds transparent; mark selection with their contrast border. */
+tbody tr.selected,
+.segmented button.selected {
+  outline: 1px dashed var(--vscode-contrastActiveBorder, transparent);
+  outline-offset: -1px;
+}
