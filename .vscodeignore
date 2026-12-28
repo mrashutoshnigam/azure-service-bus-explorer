@@ -8,6 +8,7 @@ vitest.config.ts
 esbuild.mjs
 docker-compose.emulator.yml
 .vscode/**
+.github/**
 .gitignore
 .playwright-mcp/**
 package-lock.json
