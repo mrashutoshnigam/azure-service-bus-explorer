@@ -40,6 +40,12 @@
     ],
     "commands": [
       {
+        "command": "serviceBusExplorer.open",
+        "title": "Open",
+        "category": "Service Bus",
+        "icon": "$(go-to-file)"
+      },
+      {
         "command": "serviceBusExplorer.addConnection",
         "title": "Add Connection",
         "category": "Service Bus",
@@ -79,6 +85,11 @@
       ],
       "view/item/context": [
         {
+          "command": "serviceBusExplorer.open",
+          "when": "view == serviceBusExplorer.view && viewItem =~ /^(queue|topic|subscription|deadLetter)$/",
+          "group": "0_open@1"
+        },
+        {
           "command": "serviceBusExplorer.refresh",
           "when": "view == serviceBusExplorer.view && viewItem =~ /^(connection|queue|topic|subscription|error)$/",
           "group": "inline"
@@ -103,6 +114,10 @@
         {
           "command": "serviceBusExplorer.refresh",
           "when": "false"
+        },
+        {
+          "command": "serviceBusExplorer.open",
+          "when": "false"
         }
       ]
     }
@@ -110,7 +125,7 @@
   "scripts": {
     "build": "node esbuild.mjs",
     "watch": "node esbuild.mjs --watch",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p src/ui/webview",
     "test": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
     "package": "vsce package"

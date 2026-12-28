@@ -1,0 +1,277 @@
+/* Entity panel. Only --vscode-* theme variables, so light, dark and high-contrast themes all work. */
+
+body {
+  padding: 0 16px 16px;
+  color: var(--vscode-foreground);
+  background: var(--vscode-editor-background);
+  font-family: var(--vscode-font-family);
+  font-size: var(--vscode-font-size);
+}
+
+body.busy {
+  cursor: progress;
+}
+
+h1 {
+  font-size: 1.4em;
+  margin: 12px 0 4px;
+  word-break: break-all;
+}
+
+h2 {
+  font-size: 1.05em;
+  margin: 16px 0 6px;
+}
+
+.dlq-tag {
+  color: var(--vscode-errorForeground);
+  font-weight: normal;
+}
+
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 0 0 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.badge {
+  padding: 1px 6px;
+  border-radius: 2px;
+  color: var(--vscode-badge-foreground);
+  background: var(--vscode-badge-background);
+}
+
+.badge.warn {
+  color: var(--vscode-editor-background);
+  background: var(--vscode-editorWarning-foreground);
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin: 6px 0;
+}
+
+.sep {
+  width: 1px;
+  height: 18px;
+  background: var(--vscode-panel-border);
+}
+
+button {
+  padding: 4px 10px;
+  border: 1px solid var(--vscode-button-border, transparent);
+  border-radius: 2px;
+  color: var(--vscode-button-secondaryForeground);
+  background: var(--vscode-button-secondaryBackground);
+  font: inherit;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled) {
+  background: var(--vscode-button-secondaryHoverBackground);
+}
+
+button.primary,
+.segmented button.selected {
+  color: var(--vscode-button-foreground);
+  background: var(--vscode-button-background);
+}
+
+button.primary:hover:not(:disabled),
+.segmented button.selected:hover:not(:disabled) {
+  background: var(--vscode-button-hoverBackground);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 1px solid var(--vscode-focusBorder);
+  outline-offset: 1px;
+}
+
+.segmented {
+  display: inline-flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.seg-label {
+  margin-right: 4px;
+  color: var(--vscode-descriptionForeground);
+}
+
+input[type="number"] {
+  width: 5em;
+  padding: 3px 4px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  font: inherit;
+}
+
+input[type="checkbox"] {
+  accent-color: var(--vscode-checkbox-background);
+}
+
+.check {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.notice,
+.warning,
+.error,
+.live p {
+  margin: 8px 0;
+  padding: 6px 10px;
+  border-left: 3px solid var(--vscode-textLink-foreground);
+  background: var(--vscode-textBlockQuote-background);
+}
+
+.warning {
+  border-left-color: var(--vscode-editorWarning-foreground);
+}
+
+.error {
+  border-left-color: var(--vscode-errorForeground);
+}
+
+.failures {
+  margin: 4px 0 8px;
+  color: var(--vscode-errorForeground);
+}
+
+.receive-bar {
+  margin-bottom: 8px;
+}
+
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(280px, 2fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 900px) {
+  .split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.table-wrap {
+  max-height: 70vh;
+  overflow: auto;
+  border: 1px solid var(--vscode-panel-border);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  max-width: 24ch;
+  padding: 3px 8px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  background: var(--vscode-editor-background);
+  border-bottom: 1px solid var(--vscode-panel-border);
+}
+
+tbody tr {
+  cursor: pointer;
+}
+
+tbody tr:hover {
+  background: var(--vscode-list-hoverBackground);
+}
+
+tbody tr.selected {
+  color: var(--vscode-list-activeSelectionForeground);
+  background: var(--vscode-list-activeSelectionBackground);
+}
+
+tbody tr:focus-visible {
+  outline-offset: -1px;
+}
+
+td.countdown.soon {
+  color: var(--vscode-editorWarning-foreground);
+}
+
+td.countdown.expired {
+  color: var(--vscode-errorForeground);
+}
+
+.empty,
+.hint {
+  padding: 8px;
+  color: var(--vscode-descriptionForeground);
+}
+
+.load-more {
+  margin: 8px;
+}
+
+.detail {
+  min-width: 0;
+}
+
+.detail dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 2px 12px;
+  margin: 0;
+}
+
+.detail dt {
+  color: var(--vscode-descriptionForeground);
+}
+
+.detail dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+pre.body {
+  max-height: 50vh;
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid var(--vscode-panel-border);
+  background: var(--vscode-textCodeBlock-background);
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+table.props td,
+table.props th {
+  max-width: none;
+  white-space: normal;
+  word-break: break-all;
+}
+
+table.props td:last-child {
+  white-space: nowrap;
+  word-break: normal;
+}
