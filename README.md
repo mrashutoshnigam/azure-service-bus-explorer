@@ -6,8 +6,8 @@ Browse an Azure Service Bus namespace from VS Code: see queues, topics and subsc
 
 ```bash
 npm install
-npm run package                     # produces service-bus-explorer-<version>.vsix
-code --install-extension service-bus-explorer-0.0.1.vsix
+npm run package                     # produces azure-service-bus-explorer-<version>.vsix
+code --install-extension azure-service-bus-explorer-0.0.4.vsix
 ```
 Or open this folder in VS Code and press **F5** to run it in an Extension Development Host window.
 

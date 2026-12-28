@@ -1,5 +1,5 @@
 {
-  "name": "service-bus-explorer",
+  "name": "azure-service-bus-explorer",
   "displayName": "Azure Service Bus Explorer",
   "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
   "icon": "media/icon.png",
