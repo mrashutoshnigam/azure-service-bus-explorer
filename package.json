@@ -17,14 +17,14 @@
     "viewsContainers": {
       "activitybar": [
         {
-          "id": "serviceBusExplorer",
+          "id": "serviceBusExplorerSidebar",
           "title": "Service Bus Explorer",
           "icon": "media/service-bus.svg"
         }
       ]
     },
     "views": {
-      "serviceBusExplorer": [
+      "serviceBusExplorerSidebar": [
         {
           "id": "serviceBusExplorer.view",
           "name": "Namespaces",
@@ -153,6 +153,7 @@
   "devDependencies": {
     "@types/node": "^20.14.0",
     "@types/vscode": "^1.90.0",
+    "@vscode/codicons": "^0.0.46-24",
     "@vscode/vsce": "^3.0.0",
     "esbuild": "^0.24.0",
     "typescript": "^5.6.0",

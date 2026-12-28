@@ -4,6 +4,8 @@
  * rebuild (messages, header) is re-sent on `ready`; only UI choices are kept in `setState`.
  */
 import type { EntityHeaderDto, EntityIn, EntityOut, FailureDto, MessageDto, SettleAction, ViewMode } from "../protocol";
+import { btn, captureFocus, copyButton, h, highlightJson, icon, segmented, type ButtonVariant, type Child } from "./dom";
+import { matchesFilter, relativeTime } from "./text";
 
 declare function acquireVsCodeApi(): {
   postMessage(message: EntityIn): void;
@@ -11,15 +13,19 @@ declare function acquireVsCodeApi(): {
   setState(state: UiState): void;
 };
 
+type DetailTab = "body" | "properties" | "system";
+
 /** UI choices that survive the webview being hidden and rebuilt. */
 interface UiState {
   selectedSeq?: string;
   receiveMax: number;
   regenerateMessageId: boolean;
+  filter: string;
+  detailTab: DetailTab;
 }
 
 const vscode = acquireVsCodeApi();
-const ui: UiState = { receiveMax: 10, regenerateMessageId: true, ...vscode.getState() };
+const ui: UiState = { receiveMax: 10, regenerateMessageId: true, filter: "", detailTab: "body", ...vscode.getState() };
 const saveUi = () => vscode.setState(ui);
 
 let header: EntityHeaderDto | undefined;
@@ -30,35 +36,13 @@ let notice: string | undefined;
 let messages: MessageDto[] = [];
 let hasMore = false;
 let busy = false;
+let updatedAt: string | undefined;
 /** Receive mode: sequence numbers ticked for a bulk action. */
 const checked = new Set<string>();
 
-// ---------- tiny DOM helpers (textContent only) ----------
-
-type Child = Node | string | undefined | false;
-
-function h<K extends keyof HTMLElementTagNameMap>(
-  tag: K,
-  props: Partial<Record<string, string | boolean | number>> = {},
-  ...children: Child[]
-): HTMLElementTagNameMap[K] {
-  const el = document.createElement(tag);
-  for (const [key, value] of Object.entries(props)) {
-    if (value === undefined || value === false) continue;
-    if (key === "class") el.className = String(value);
-    else el.setAttribute(key, value === true ? "" : String(value));
-  }
-  for (const child of children) {
-    if (child === undefined || child === false) continue;
-    el.append(typeof child === "string" ? document.createTextNode(child) : child);
-  }
-  return el;
-}
-
-function button(label: string, onClick: () => void, props: Partial<Record<string, string | boolean>> = {}): HTMLButtonElement {
-  const el = h("button", { type: "button", disabled: busy, "data-focus": label, ...props }, label);
-  el.addEventListener("click", onClick);
-  return el;
+/** A button disabled while an operation runs (unless overridden). */
+function button(label: string, onClick: () => void, options: { icon?: string; variant?: ButtonVariant; iconOnly?: boolean } & Record<string, string | boolean | undefined> = {}): HTMLButtonElement {
+  return btn(label, onClick, { disabled: busy, "data-focus": label, ...options });
 }
 
 const post = (message: EntityIn) => vscode.postMessage(message);
@@ -66,96 +50,118 @@ const post = (message: EntityIn) => vscode.postMessage(message);
 // ---------- rendering ----------
 
 const app = document.getElementById("app")!;
+const progress = h("div", { class: "progress", "aria-hidden": "true" });
 const live = h("div", { class: "live", role: "status", "aria-live": "polite" });
 const alerts = h("div", { class: "alerts", role: "alert" });
 
-/** Re-renders everything, keeping scroll position and keyboard focus (matched by id / data-focus / data-seq). */
+/** Re-renders everything, keeping scroll positions, keyboard focus and caret. */
 function render(): void {
   const scrollTop = document.querySelector(".table-wrap")?.scrollTop ?? 0;
-  const focused = document.activeElement as HTMLElement | null;
-  const focusSelector = focused?.id
-    ? `#${CSS.escape(focused.id)}`
-    : focused?.dataset.focus
-      ? `[data-focus="${CSS.escape(focused.dataset.focus)}"]`
-      : focused?.dataset.seq
-        ? `tr[data-seq="${CSS.escape(focused.dataset.seq)}"]`
-        : undefined;
-  app.replaceChildren(renderHeader(), alerts, live, renderBody());
+  const restoreFocus = captureFocus();
+  app.replaceChildren(progress, renderHeader(), alerts, live, renderBody());
   const wrap = document.querySelector(".table-wrap");
   if (wrap) wrap.scrollTop = scrollTop;
-  if (focusSelector) (document.querySelector(focusSelector) as HTMLElement | null)?.focus();
-  updateCountdowns();
+  restoreFocus();
+  tick();
 }
 
 function renderHeader(): HTMLElement {
-  if (!header) return h("header", {}, h("h1", {}, "Loading…"));
+  if (!header) return h("header", { class: "card hero" }, h("h1", {}, "Loading…"));
   const counts = header.counts;
-  const facts = h(
-    "p",
-    { class: "facts" },
-    h("span", { class: "badge" }, header.kind),
-    h("span", { class: header.status === "Active" ? "badge" : "badge warn" }, header.status),
-    counts && `Active ${counts.active} · Dead-letter ${counts.deadLetter}${counts.scheduled !== undefined ? ` · Scheduled ${counts.scheduled}` : ""}`,
-    header.subscriptionCount !== undefined && `${header.subscriptionCount} subscriptions`,
-  );
+  const kindIcon = header.kind === "queue" ? "inbox" : header.kind === "topic" ? "broadcast" : "mail";
   const sendTitle = header.kind === "subscription" ? "Send to this subscription's topic (all matching subscriptions receive it)" : "Send messages";
-  const controls = h(
-    "div",
-    { class: "controls" },
-    button("Refresh", () => post({ type: "refresh" }), { title: "Reload counts and messages" }),
-    // Opens another panel, so it stays enabled while this one is busy.
-    button("Send…", () => post({ type: "openSend" }), { title: sendTitle, disabled: false }),
-  );
-  if (canPeek) {
-    controls.append(
-      segmented("Queue", [["Normal", !deadLetter], ["Dead-letter", deadLetter]], (i) => post({ type: "setView", deadLetter: i === 1, mode })),
-      segmented("Mode", [["Peek", mode === "peek"], ["Receive", mode === "receive"]], (i) =>
-        post({ type: "setView", deadLetter, mode: i === 0 ? "peek" : "receive" }),
-      ),
-    );
-  }
+  const tiles = [
+    counts && stat("Active", counts.active),
+    counts && stat("Dead-letter", counts.deadLetter, counts.deadLetter > 0 ? "warn" : ""),
+    counts?.scheduled !== undefined && stat("Scheduled", counts.scheduled),
+    header.subscriptionCount !== undefined && stat("Subscriptions", header.subscriptionCount),
+  ].filter((t): t is HTMLElement => t instanceof HTMLElement);
   return h(
     "header",
-    {},
-    h("h1", {}, header.title, deadLetter ? h("span", { class: "dlq-tag" }, " — dead-letter queue") : undefined),
-    facts,
-    controls,
+    { class: "card hero" },
+    h(
+      "div",
+      { class: "hero-top" },
+      h(
+        "div",
+        { class: "title" },
+        h("h1", {}, icon(kindIcon), h("span", {}, header.title)),
+        h(
+          "div",
+          { class: "facts" },
+          h("span", { class: "badge" }, header.kind),
+          h("span", { class: header.status === "Active" ? "badge ok" : "badge warn" }, header.status),
+          deadLetter && h("span", { class: "badge danger" }, "dead-letter queue"),
+          updatedAt && h("span", { class: "muted updated", "data-updated": updatedAt, title: new Date(updatedAt).toLocaleString() }),
+        ),
+      ),
+      h(
+        "div",
+        { class: "actions" },
+        button("Refresh", () => post({ type: "refresh" }), { icon: "refresh", title: "Reload counts and messages" }),
+        // Opens another panel, so it stays enabled while this one is busy.
+        button("Send…", () => post({ type: "openSend" }), { icon: "send", variant: "primary", title: sendTitle, disabled: false }),
+      ),
+    ),
+    tiles.length > 0 && h("div", { class: "stats" }, ...tiles),
   );
 }
 
-/** A labelled radio group rendered as buttons (keyboard: Tab to the group, Space/Enter to choose). */
-function segmented(label: string, options: [string, boolean][], onChoose: (index: number) => void): HTMLElement {
-  const group = h("div", { class: "segmented", role: "radiogroup", "aria-label": label }, h("span", { class: "seg-label" }, `${label}:`));
-  options.forEach(([text, selected], index) => {
-    group.append(
-      button(text, () => !selected && onChoose(index), {
-        role: "radio",
-        "aria-checked": String(selected),
-        class: selected ? "selected" : "",
-      }),
-    );
-  });
-  return group;
+function stat(label: string, value: number, tone = ""): HTMLElement {
+  return h("div", { class: `stat ${tone}` }, h("div", { class: "stat-value" }, value.toLocaleString()), h("div", { class: "stat-label" }, label));
 }
 
 function renderBody(): HTMLElement {
-  if (notice) return h("main", {}, h("p", { class: "notice" }, notice));
-  const main = h("main", {});
+  if (notice) return h("main", {}, h("p", { class: "callout info" }, icon("info"), h("span", {}, notice)));
+  const main = h("main", {}, renderToolbar());
   if (mode === "receive") main.append(renderReceiveBar());
   main.append(h("div", { class: "split" }, renderTable(), renderDetail()));
   return main;
 }
 
-function renderReceiveBar(): HTMLElement {
-  const bar = h(
-    "section",
-    { class: "receive-bar", "aria-label": "Receive" },
-    h(
-      "p",
-      { class: "warning" },
-      "Receive mode locks messages (peek-lock) and increments their delivery count. Messages that exceed the max delivery count are dead-lettered by the broker. Locks expire (usually after 1 minute) and are not renewed; closing this panel or switching to Peek releases them.",
-    ),
+function renderToolbar(): HTMLElement {
+  const filter = h("input", {
+    id: "filter",
+    type: "search",
+    placeholder: "Filter loaded messages (id, subject, body…)",
+    "aria-label": "Filter loaded messages",
+    value: ui.filter,
+    spellcheck: "false",
+  });
+  filter.addEventListener("input", () => {
+    ui.filter = filter.value;
+    saveUi();
+    render();
+  });
+  return h(
+    "div",
+    { class: "toolbar" },
+    canPeek &&
+      segmented(
+        "Queue",
+        [
+          { text: "Active", icon: "inbox", selected: !deadLetter, disabled: busy },
+          { text: "Dead-letter", icon: "warning", selected: deadLetter, disabled: busy },
+        ],
+        (i) => post({ type: "setView", deadLetter: i === 1, mode }),
+        "seg-queue",
+      ),
+    canPeek &&
+      segmented(
+        "Mode",
+        [
+          { text: "Peek", icon: "eye", selected: mode === "peek", disabled: busy },
+          { text: "Receive", icon: "lock", selected: mode === "receive", disabled: busy },
+        ],
+        (i) => post({ type: "setView", deadLetter, mode: i === 0 ? "peek" : "receive" }),
+        "seg-mode",
+      ),
+    h("span", { class: "spacer" }),
+    h("label", { class: "search" }, icon("filter"), filter),
   );
+}
+
+function renderReceiveBar(): HTMLElement {
   const max = h("input", { id: "receive-max", type: "number", min: 1, max: 100, step: 1, value: ui.receiveMax, disabled: busy });
   max.addEventListener("change", () => {
     const value = Math.trunc(Number(max.value));
@@ -167,13 +173,10 @@ function renderReceiveBar(): HTMLElement {
   const n = selection.length;
   const row = h(
     "div",
-    { class: "controls" },
-    h("label", { for: "receive-max" }, "Batch size"),
-    max,
-    button("Receive", () => post({ type: "receive", max: ui.receiveMax }), { class: "primary" }),
-    h("span", { class: "sep" }),
-    h("span", {}, `${n} selected`),
-    ...settleButtons(selection, n === 0, "bar"),
+    { class: "bar" },
+    h("div", { class: "group" }, h("label", { for: "receive-max" }, "Batch size"), max, button("Receive", () => post({ type: "receive", max: ui.receiveMax }), { icon: "cloud-download", variant: "primary" })),
+    h("span", { class: "divider" }),
+    h("div", { class: "group" }, h("span", { class: "muted" }, `${n} selected`), ...settleButtons(selection, n === 0, "bar")),
   );
   if (deadLetter) {
     const regen = h("input", { id: "regen-id", type: "checkbox", checked: ui.regenerateMessageId, disabled: busy });
@@ -182,50 +185,86 @@ function renderReceiveBar(): HTMLElement {
       saveUi();
     });
     row.append(
-      button("Resubmit", () => post({ type: "resubmit", seq: selection, regenerateMessageId: ui.regenerateMessageId }), {
-        disabled: busy || n === 0,
-        title: "Send a copy to the entity, then complete the dead-lettered original",
-      }),
-      h("span", { class: "check" }, regen, h("label", { for: "regen-id" }, "New message id")),
+      h("span", { class: "divider" }),
+      h(
+        "div",
+        { class: "group" },
+        button("Resubmit", () => post({ type: "resubmit", seq: selection, regenerateMessageId: ui.regenerateMessageId }), {
+          icon: "redo",
+          disabled: busy || n === 0,
+          title: "Send a copy to the entity, then complete the dead-lettered original",
+        }),
+        h("label", { class: "check", for: "regen-id" }, regen, "New message id"),
+      ),
     );
   }
-  bar.append(row);
-  return bar;
+  return h(
+    "section",
+    { class: "card receive", "aria-label": "Receive" },
+    h(
+      "p",
+      { class: "callout warning" },
+      icon("warning"),
+      h(
+        "span",
+        {},
+        "Receive locks messages (peek-lock) and increments their delivery count; messages over the max delivery count are dead-lettered. Locks expire (usually after 1 minute) and are not renewed. Closing this panel or switching to Peek releases them.",
+      ),
+    ),
+    row,
+  );
 }
 
 /** Complete / Abandon / Dead-letter for `seq`; `scope` keeps focus keys distinct between the bar and the detail pane. */
 function settleButtons(seq: string[], none: boolean, scope: "bar" | "detail"): HTMLButtonElement[] {
-  const make = (label: string, action: SettleAction) =>
-    button(label, () => post({ type: "settle", action, seq }), { disabled: busy || none, "data-focus": `${scope}-${action}` });
-  return [make("Complete", "complete"), make("Abandon", "abandon"), make("Dead-letter", "deadLetter")];
+  const make = (label: string, action: SettleAction, iconName: string, variant: ButtonVariant) =>
+    button(label, () => post({ type: "settle", action, seq }), { icon: iconName, variant, disabled: busy || none, "data-focus": `${scope}-${action}` });
+  return [make("Complete", "complete", "check", "secondary"), make("Abandon", "abandon", "discard", "secondary"), make("Dead-letter", "deadLetter", "circle-slash", "danger")];
 }
 
 function renderTable(): HTMLElement {
   const receiving = mode === "receive";
+  const visible = messages.filter((m) => matchesFilter(m, ui.filter));
   const head = h(
     "tr",
     {},
-    receiving && h("th", { scope: "col" }, selectAllBox()),
+    receiving && h("th", { scope: "col", class: "narrow" }, selectAllBox(visible)),
     // Lock countdown sits up front so it stays visible when the wide table scrolls.
-    receiving && h("th", { scope: "col" }, "Lock expires"),
-    ...["Seq #", "Message id", "Enqueued (UTC)", "Deliveries", "Subject", "Content type", "Body size"].map((t) => h("th", { scope: "col" }, t)),
+    receiving && h("th", { scope: "col" }, "Lock"),
+    ...["Seq #", "Message id", "Subject", "Enqueued", "Deliveries", "Size"].map((t) => h("th", { scope: "col", class: t === "Deliveries" || t === "Size" ? "num" : "" }, t)),
   );
-  const rows = messages.map((m) => renderRow(m, receiving));
-  const empty = messages.length === 0 && h("p", { class: "empty" }, receiving ? "No locked messages. Choose a batch size and Receive." : "No messages.");
+  const filtered = ui.filter.trim() !== "" && messages.length > 0;
+  const empty =
+    visible.length === 0 &&
+    h(
+      "div",
+      { class: "empty" },
+      icon(filtered ? "filter" : receiving ? "lock" : "inbox"),
+      h("p", {}, filtered ? "No loaded messages match the filter." : receiving ? "No locked messages. Choose a batch size and press Receive." : "No messages."),
+    );
   return h(
     "section",
-    { class: "table-wrap", "aria-label": "Messages" },
-    h("table", {}, h("thead", {}, head), h("tbody", {}, ...rows)),
-    empty,
-    hasMore && !receiving && button("Load more", () => post({ type: "loadMore" }), { class: "load-more" }),
+    { class: "card table-card", "aria-label": "Messages" },
+    h(
+      "div",
+      { class: "table-wrap" },
+      h("table", {}, h("thead", {}, head), h("tbody", {}, ...visible.map((m) => renderRow(m, receiving)))),
+      empty,
+    ),
+    h(
+      "div",
+      { class: "table-foot" },
+      h("span", { class: "muted" }, filtered ? `${visible.length} of ${messages.length} loaded` : `${messages.length} loaded`),
+      hasMore && !receiving && button("Load more", () => post({ type: "loadMore" }), { icon: "fold-down", variant: "ghost" }),
+    ),
   );
 }
 
-function selectAllBox(): HTMLInputElement {
-  const all = h("input", { id: "select-all", type: "checkbox", "aria-label": "Select all", disabled: busy || messages.length === 0 });
-  all.checked = messages.length > 0 && messages.every((m) => checked.has(m.seq));
+function selectAllBox(visible: MessageDto[]): HTMLInputElement {
+  const all = h("input", { id: "select-all", type: "checkbox", "aria-label": "Select all shown", disabled: busy || visible.length === 0 });
+  all.checked = visible.length > 0 && visible.every((m) => checked.has(m.seq));
   all.addEventListener("change", () => {
-    for (const m of messages) all.checked ? checked.add(m.seq) : checked.delete(m.seq);
+    for (const m of visible) all.checked ? checked.add(m.seq) : checked.delete(m.seq);
     render();
   });
   return all;
@@ -242,11 +281,16 @@ function renderRow(m: MessageDto, receiving: boolean): HTMLTableRowElement {
       box.checked ? checked.add(m.seq) : checked.delete(m.seq);
       render();
     });
-    row.append(h("td", {}, box), h("td", { class: "countdown", "data-until": m.lockedUntil ?? "" }));
+    row.append(h("td", { class: "narrow" }, box), h("td", { class: "countdown", "data-until": m.lockedUntil ?? "" }));
   }
-  for (const text of [m.seq, m.messageId ?? "", formatTime(m.enqueuedTime), String(m.deliveryCount ?? ""), m.subject ?? "", m.contentType ?? "", formatBytes(m.bodySize)]) {
-    row.append(h("td", { title: text }, text));
-  }
+  row.append(
+    h("td", { class: "mono" }, m.seq),
+    h("td", { class: "mono", title: m.messageId ?? "" }, m.messageId ?? ""),
+    h("td", { title: m.subject ?? "" }, m.subject ?? ""),
+    h("td", { class: "relative", "data-time": m.enqueuedTime ?? "", title: m.enqueuedTime ? `${formatTime(m.enqueuedTime)} UTC` : "" }),
+    h("td", { class: m.deliveryCount && m.deliveryCount > 1 ? "num warn-text" : "num" }, String(m.deliveryCount ?? "")),
+    h("td", { class: "num" }, formatBytes(m.bodySize)),
+  );
   row.addEventListener("click", () => select(m.seq));
   row.addEventListener("keydown", (event) => {
     if (event.key === "Enter" || event.key === " ") {
@@ -267,9 +311,97 @@ function select(seq: string): void {
   render();
 }
 
+// ---------- detail pane ----------
+
 function renderDetail(): HTMLElement {
   const m = messages.find((x) => x.seq === ui.selectedSeq);
-  if (!m) return h("aside", { class: "detail", "aria-label": "Message detail" }, h("p", { class: "empty" }, "Select a message to see its body and properties."));
+  if (!m) {
+    return h(
+      "aside",
+      { class: "card detail", "aria-label": "Message detail" },
+      h("div", { class: "empty" }, icon("preview"), h("p", {}, "Select a message to see its body and properties.")),
+    );
+  }
+  const detail = h(
+    "aside",
+    { class: "card detail", "aria-label": `Message ${m.seq} detail` },
+    h(
+      "div",
+      { class: "detail-head" },
+      h("h2", {}, `Message #${m.seq}`),
+      m.messageId && h("span", { class: "id mono", title: m.messageId }, m.messageId),
+      m.messageId && copyButton("Copy message id", () => m.messageId ?? "", { "data-focus": "copy-id" }),
+    ),
+  );
+  if (mode === "receive") detail.append(h("div", { class: "bar" }, ...settleButtons([m.seq], false, "detail")));
+  if (m.deadLetterReason || m.deadLetterErrorDescription) {
+    detail.append(
+      h(
+        "div",
+        { class: "callout error" },
+        icon("error"),
+        h("div", {}, h("strong", {}, m.deadLetterReason ?? "Dead-lettered"), m.deadLetterErrorDescription && h("div", {}, m.deadLetterErrorDescription)),
+      ),
+    );
+  }
+  const tabs: [DetailTab, string][] = [
+    ["body", "Body"],
+    ["properties", `Properties (${m.properties.length})`],
+    ["system", "System"],
+  ];
+  const tablist = h("div", { class: "tabs", role: "tablist", "aria-label": "Message sections" });
+  tabs.forEach(([id, label], index) => {
+    const selected = ui.detailTab === id;
+    const tab = h("button", { type: "button", role: "tab", id: `tab-${id}`, "aria-selected": String(selected), "aria-controls": "tabpanel", tabindex: selected ? 0 : -1, class: selected ? "tab selected" : "tab" }, label);
+    tab.addEventListener("click", () => {
+      ui.detailTab = id;
+      saveUi();
+      render();
+    });
+    tab.addEventListener("keydown", (event) => {
+      if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+      event.preventDefault();
+      ui.detailTab = tabs[(index + (event.key === "ArrowRight" ? 1 : tabs.length - 1)) % tabs.length]?.[0] ?? ui.detailTab;
+      saveUi();
+      render();
+      document.getElementById(`tab-${ui.detailTab}`)?.focus();
+    });
+    tablist.append(tab);
+  });
+  detail.append(tablist, h("div", { id: "tabpanel", role: "tabpanel", "aria-labelledby": `tab-${ui.detailTab}`, class: "tabpanel" }, ...tabContent(m)));
+  return detail;
+}
+
+function tabContent(m: MessageDto): Child[] {
+  if (ui.detailTab === "body") {
+    const pre = h("pre", { class: "code", tabindex: 0, "aria-label": "Message body" });
+    pre.append(m.bodyFormat === "json" ? highlightJson(m.body) : m.body);
+    return [
+      h(
+        "div",
+        { class: "body-head" },
+        h("span", { class: "badge" }, m.bodyFormat === "hex" ? "binary · hex" : m.bodyFormat),
+        h("span", { class: "muted" }, formatBytes(m.bodySize)),
+        m.contentType && h("span", { class: "muted mono" }, m.contentType),
+        h("span", { class: "spacer" }),
+        copyButton("Copy body", () => m.body, { "data-focus": "copy-body" }),
+      ),
+      pre,
+      m.bodyTruncated && h("p", { class: "muted small" }, "Body truncated for display."),
+    ];
+  }
+  if (ui.detailTab === "properties") {
+    return m.properties.length
+      ? [
+          h(
+            "table",
+            { class: "kv" },
+            h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Key"), h("th", { scope: "col" }, "Value"), h("th", { scope: "col" }, "Type"))),
+            h("tbody", {}, ...m.properties.map((p) => h("tr", {}, h("td", { class: "mono" }, p.key), h("td", {}, p.value), h("td", {}, h("span", { class: "badge" }, p.type))))),
+          ),
+        ]
+      : [h("div", { class: "empty" }, icon("symbol-key"), h("p", {}, "No application properties."))];
+  }
   const system: [string, string | number | undefined][] = [
     ["Sequence number", m.seq],
     ["Message id", m.messageId],
@@ -280,54 +412,28 @@ function renderDetail(): HTMLElement {
     ["To", m.to],
     ["Reply to", m.replyTo],
     ["Partition key", m.partitionKey],
-    ["Enqueued (UTC)", m.enqueuedTime],
-    ["Expires (UTC)", m.expiresAt],
+    ["Enqueued (UTC)", m.enqueuedTime && formatTime(m.enqueuedTime)],
+    ["Expires (UTC)", m.expiresAt && formatTime(m.expiresAt)],
     ["Time to live (ms)", m.timeToLiveMs],
     ["Delivery count", m.deliveryCount],
-    ["Locked until (UTC)", m.lockedUntil],
+    ["Locked until (UTC)", m.lockedUntil && formatTime(m.lockedUntil)],
   ];
-  const detail = h("aside", { class: "detail", "aria-label": `Message ${m.seq} detail` });
-  if (mode === "receive") detail.append(h("div", { class: "controls" }, ...settleButtons([m.seq], false, "detail")));
-  if (m.deadLetterReason || m.deadLetterErrorDescription) {
-    detail.append(
-      h("h2", {}, "Dead-letter reason"),
-      h("dl", {}, ...pair("Reason", m.deadLetterReason), ...pair("Description", m.deadLetterErrorDescription)),
-    );
-  }
-  detail.append(
-    h("h2", {}, `Body (${m.bodyFormat === "hex" ? "binary, hex" : m.bodyFormat}, ${formatBytes(m.bodySize)})`),
-    h("pre", { class: "body", tabindex: 0, "aria-label": "Message body" }, m.body),
-    m.bodyTruncated ? h("p", { class: "hint" }, "Body truncated for display.") : "",
-    h("h2", {}, "System properties"),
-    h("dl", {}, ...system.flatMap(([k, v]) => pair(k, v === undefined ? undefined : String(v)))),
-    h("h2", {}, `Application properties (${m.properties.length})`),
-    m.properties.length
-      ? h(
-          "table",
-          { class: "props" },
-          h("thead", {}, h("tr", {}, h("th", { scope: "col" }, "Key"), h("th", { scope: "col" }, "Value"), h("th", { scope: "col" }, "Type"))),
-          h("tbody", {}, ...m.properties.map((p) => h("tr", {}, h("td", {}, p.key), h("td", {}, p.value), h("td", {}, p.type)))),
-        )
-      : h("p", { class: "empty" }, "None."),
-  );
-  return detail;
+  return [h("dl", { class: "kv-list" }, ...system.flatMap(([k, v]) => (v === undefined || v === "" ? [] : [h("dt", {}, k), h("dd", {}, String(v))])))];
 }
 
-function pair(key: string, value: string | undefined): HTMLElement[] {
-  return value === undefined || value === "" ? [] : [h("dt", {}, key), h("dd", {}, value)];
-}
 
 // ---------- formatting & timers ----------
 
-function formatTime(iso: string | undefined): string {
-  return iso ? iso.replace("T", " ").replace(/\.\d+Z$/, "Z") : "";
+function formatTime(iso: string): string {
+  return iso.replace("T", " ").replace(/\.\d+Z$/, "Z").replace(/Z$/, "");
 }
 
 function formatBytes(n: number): string {
   return n < 1024 ? `${n} B` : n < 1024 * 1024 ? `${(n / 1024).toFixed(1)} KB` : `${(n / 1024 / 1024).toFixed(1)} MB`;
 }
 
-function updateCountdowns(): void {
+/** Updates lock countdowns and relative times in place (no re-render). */
+function tick(): void {
   for (const cell of document.querySelectorAll<HTMLElement>("td.countdown")) {
     const until = Date.parse(cell.dataset.until ?? "");
     if (Number.isNaN(until)) {
@@ -339,24 +445,33 @@ function updateCountdowns(): void {
     cell.classList.toggle("expired", seconds <= 0);
     cell.classList.toggle("soon", seconds > 0 && seconds <= 10);
   }
+  for (const cell of document.querySelectorAll<HTMLElement>("[data-time]")) cell.textContent = relativeTime(cell.dataset.time ?? "");
+  for (const el of document.querySelectorAll<HTMLElement>("[data-updated]")) el.textContent = `Updated ${relativeTime(el.dataset.updated ?? "")}`;
 }
-setInterval(updateCountdowns, 1000);
+setInterval(tick, 1000);
 
 function showReport(text: string, failures: FailureDto[]): void {
   live.replaceChildren(
-    h("p", {}, text),
-    failures.length === 0
-      ? ""
-      : h(
-        "ul",
-        { class: "failures" },
-        ...failures.map((f) => h("li", {}, `${f.seq ? `#${f.seq}` : ""}${f.messageId ? ` (${f.messageId})` : ""}: ${f.error}`)),
+    h(
+      "div",
+      { class: failures.length ? "callout error" : "callout success" },
+      icon(failures.length ? "error" : "pass"),
+      h(
+        "div",
+        {},
+        h("span", {}, text),
+        failures.length > 0 &&
+          h("ul", { class: "failures" }, ...failures.map((f) => h("li", {}, `${f.seq ? `#${f.seq}` : ""}${f.messageId ? ` (${f.messageId})` : ""}: ${f.error}`))),
       ),
+      btn("Dismiss", () => live.replaceChildren(), { icon: "close", variant: "ghost", iconOnly: true }),
+    ),
   );
 }
 
 function showError(message: string): void {
-  alerts.replaceChildren(h("p", { class: "error" }, message, " ", button("Dismiss", () => alerts.replaceChildren(), { disabled: false })));
+  alerts.replaceChildren(
+    h("div", { class: "callout error" }, icon("error"), h("span", {}, message), btn("Dismiss", () => alerts.replaceChildren(), { icon: "close", variant: "ghost", iconOnly: true })),
+  );
 }
 
 // ---------- host messages ----------
@@ -371,6 +486,7 @@ window.addEventListener("message", (event: MessageEvent<EntityOut>) => {
       deadLetter = message.deadLetter;
       canPeek = message.canPeek;
       notice = message.notice;
+      updatedAt = new Date().toISOString();
       if (viewChanged) {
         messages = [];
         checked.clear();
@@ -381,7 +497,10 @@ window.addEventListener("message", (event: MessageEvent<EntityOut>) => {
     case "messages":
       messages = message.replace ? message.items : [...messages, ...message.items.filter((i) => !messages.some((m) => m.seq === i.seq))];
       hasMore = message.hasMore;
-      if (message.replace) checked.clear();
+      if (message.replace) {
+        checked.clear();
+        updatedAt = new Date().toISOString();
+      }
       break;
     case "removed": {
       const gone = new Set(message.seq);

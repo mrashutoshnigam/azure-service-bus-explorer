@@ -11,6 +11,8 @@ import { createNonce, webviewHtml } from "./webviewHtml";
 export class SendPanels implements vscode.Disposable {
   private readonly open = new Map<string, vscode.WebviewPanel>();
   private readonly forms = new Map<string, SendForm>();
+  /** Recently sent forms, newest first, shared by every send panel for the session. */
+  private readonly recent: SendForm[] = [];
 
   constructor(
     private readonly extensionUri: vscode.Uri,
@@ -43,6 +45,7 @@ export class SendPanels implements vscode.Disposable {
       host: new PanelHost(panel),
       form: this.forms.get(key),
       onFormChange: (form) => this.forms.set(key, form),
+      recent: this.recent,
     });
     panel.webview.html = webviewHtml({
       title: `${title} (${connectionName})`,
