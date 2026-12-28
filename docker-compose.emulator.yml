@@ -1,0 +1,26 @@
+# Azure Service Bus emulator for integration tests.
+# Usage (accepts the emulator EULA: https://aka.ms/servicebusemulator):
+#   export ACCEPT_EULA=Y MSSQL_SA_PASSWORD='<strong password>'
+#   docker compose -f docker-compose.emulator.yml up -d
+# AMQP on 5672, management (HTTP) on 5300.
+name: sb-explorer-emulator
+services:
+  emulator:
+    image: mcr.microsoft.com/azure-messaging/servicebus-emulator:latest
+    pull_policy: always
+    volumes:
+      - ./emulator/Config.json:/ServiceBus_Emulator/ConfigFiles/Config.json
+    ports:
+      - "5672:5672"
+      - "5300:5300"
+    environment:
+      SQL_SERVER: sqledge
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}
+      ACCEPT_EULA: ${ACCEPT_EULA:?set ACCEPT_EULA=Y to accept the emulator EULA}
+    depends_on:
+      - sqledge
+  sqledge:
+    image: mcr.microsoft.com/azure-sql-edge:latest
+    environment:
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?set MSSQL_SA_PASSWORD}
+      ACCEPT_EULA: ${ACCEPT_EULA:?set ACCEPT_EULA=Y to accept the emulator EULA}
