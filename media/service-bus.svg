@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+  <!-- Message envelope entering a queue (three stacked slots). Monochrome: VS Code tints activity-bar icons. -->
+  <rect x="2.75" y="4.75" width="10.5" height="7.5" rx="1"/>
+  <path d="M2.75 5.5 8 9.25l5.25-3.75"/>
+  <path d="M13.25 8.5h3.5"/>
+  <path d="m15.25 6.75 1.75 1.75-1.75 1.75"/>
+  <rect x="17.75" y="3.75" width="3.5" height="16.5" rx="1"/>
+  <path d="M17.75 9.25h3.5M17.75 14.75h3.5"/>
+  <path d="M5 15.5h8.5M5 18.5h8.5"/>
+</svg>

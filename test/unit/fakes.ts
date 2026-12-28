@@ -140,7 +140,11 @@ export class FakeGateway implements GatewayPort {
     return this.receiver;
   }
 
-  async close(): Promise<void> {}
+  closed = false;
+
+  async close(): Promise<void> {
+    this.closed = true;
+  }
 }
 
 /** Builds a received message with a sequence number and a recognisable body. */
