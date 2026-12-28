@@ -78,10 +78,12 @@ npm run test:integration
 
 ## Releasing
 
-Set the new `version` in `package.json` (`npm version <version> --no-git-tag-version`), commit it to `master`, then push a matching tag:
+Put `[deploy]` in a commit message or pull request title. When it reaches `master`, `.github/workflows/publish.yml` bumps the patch version, runs the tests, pushes the version commit and tag, and publishes to the VS Code Marketplace. Run `git pull` afterwards to get the version commit. Merges without `[deploy]` publish nothing.
+
+For a minor or major release, leave out `[deploy]`, set the version yourself (`npm version minor --no-git-tag-version`), commit it to `master`, then push a matching tag:
 
 ```bash
 git tag v<version>
 git push origin v<version>
 ```
-`.github/workflows/publish.yml` then tests and publishes to the VS Code Marketplace. It uses trusted publishing (OIDC), so there is no token secret; the publisher needs a trusted publishing policy for this repository and `publish.yml`.
+Publishing uses trusted publishing (OIDC), so there is no token secret; the publisher needs a trusted publishing policy for this repository and `publish.yml`.
