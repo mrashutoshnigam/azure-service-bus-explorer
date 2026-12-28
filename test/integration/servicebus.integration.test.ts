@@ -11,7 +11,7 @@ import {
 
 /**
  * Messaging tests run against the Service Bus emulator (or any namespace) and need:
- *   SB_CONNECTION_STRING  e.g. the emulator string from README
+ *   SB_CONNECTION_STRING  e.g. the emulator string in docker-compose.emulator.yml
  *   SB_TEST_QUEUE         queue to use (default "queue.1", defined in emulator/Config.json)
  * WARNING: the queue and its DLQ are drained (messages deleted) before and after each test.
  *
