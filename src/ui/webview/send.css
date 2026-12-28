@@ -67,6 +67,7 @@
 .field {
   display: grid;
   gap: var(--space-1);
+  align-content: start; /* don't stretch inputs when a sibling field (TTL hint) makes the row taller */
   min-width: 0;
 }
 
@@ -89,6 +90,12 @@
 
 .inline input {
   flex: 1;
+  min-width: 0;
+}
+
+/* Let the unit select shrink with the cell instead of overflowing it. */
+.inline select {
+  flex: 0 1 auto;
   min-width: 0;
 }
 
