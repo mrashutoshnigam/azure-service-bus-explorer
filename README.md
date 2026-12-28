@@ -78,9 +78,9 @@ npm run test:integration
 
 ## Releasing
 
-Put `[deploy]` in a commit message or pull request title. When it reaches `master`, `.github/workflows/publish.yml` bumps the patch version, runs the tests, pushes the version commit and tag, and publishes to the VS Code Marketplace. Run `git pull` afterwards to get the version commit. Merges without `[deploy]` publish nothing.
+Add the `Deploy` label to a pull request before merging it to `master`. On merge, `.github/workflows/publish.yml` bumps the patch version, runs the tests, pushes the version commit and tag, and publishes to the VS Code Marketplace. Run `git pull` afterwards to get the version commit. Merges without the label, and direct pushes to `master`, publish nothing.
 
-For a minor or major release, leave out `[deploy]`, set the version yourself (`npm version minor --no-git-tag-version`), commit it to `master`, then push a matching tag:
+For a minor or major release, leave off the label, set the version yourself (`npm version minor --no-git-tag-version`), commit it to `master`, then push a matching tag:
 
 ```bash
 git tag v<version>

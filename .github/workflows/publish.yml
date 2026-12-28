@@ -2,15 +2,17 @@ name: Publish to VS Code Marketplace
 
 on:
   push:
-    branches: [master]
     tags: ["v*"]
+  # _target: runs on master with publish rights, also for merged fork PRs. Never check out the PR head here.
+  pull_request_target:
+    types: [closed]
+    branches: [master]
 
 permissions: {}
 
 jobs:
   publish:
-    # On master, publish only when a pushed commit message contains [deploy].
-    if: github.ref_type == 'tag' || contains(join(github.event.commits.*.message, ' '), '[deploy]')
+    if: github.event_name == 'push' || (github.event.pull_request.merged && contains(github.event.pull_request.labels.*.name, 'Deploy'))
     concurrency: marketplace-publish
     runs-on: ubuntu-latest
     timeout-minutes: 15
