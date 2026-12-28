@@ -12,3 +12,4 @@ docker-compose.emulator.yml
 .gitignore
 .playwright-mcp/**
 package-lock.json
+media/screenshots/**
