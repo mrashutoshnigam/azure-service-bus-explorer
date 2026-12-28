@@ -26,8 +26,16 @@ class SdkBatch implements BatchLike {
   }
 
   tryAddMessage(message: OutgoingMessage): boolean {
-    return this.inner.tryAddMessage(message);
+    return this.inner.tryAddMessage(toSdkMessage(message));
   }
+}
+
+/**
+ * Prepares a message for the SDK. String bodies become UTF-8 bytes: the SDK would otherwise send
+ * them as an AMQP string value, which non-JS consumers (e.g. .NET `Body`) read as a JSON-quoted string.
+ */
+export function toSdkMessage(message: OutgoingMessage): OutgoingMessage {
+  return typeof message.body === "string" ? { ...message, body: Buffer.from(message.body, "utf8") } : message;
 }
 
 /**
@@ -105,6 +113,8 @@ export function createGateway(connectionString: string, options: GatewayOptions 
       const receiverOptions = {
         receiveMode: "peekLock" as const,
         subQueueType: target.deadLetter ? ("deadLetter" as const) : undefined,
+        // Keep byte bodies as bytes so resubmit re-sends the original payload, not a parsed AMQP map.
+        skipParsingBodyAsJson: true,
       };
       const receiver =
         target.entity.kind === "queue"

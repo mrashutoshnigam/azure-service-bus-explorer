@@ -55,6 +55,12 @@ describe.skipIf(!connectionString)("messaging (integration)", () => {
     return { session, mine };
   }
 
+  /** Asserts exactly one message was received and returns it. */
+  function only(messages: ReceivedMessage[]): ReceivedMessage {
+    expect(messages).toHaveLength(1);
+    return messages[0] as ReceivedMessage;
+  }
+
   const template = (extra: Record<string, string> = {}) => ({
     body: JSON.stringify({ ref: "{{guid}}", n: "{{id}}" }),
     contentType: "application/json",
@@ -110,6 +116,37 @@ describe.skipIf(!connectionString)("messaging (integration)", () => {
 
     const page = await service.peekPage(main, { pageSize: 100 });
     expect(page.messages).toHaveLength(0);
+  });
+
+  /** Sends a JSON text body. Expected: received as raw UTF-8 bytes (data section) that parse to the original object, not a quoted string. */
+  it("sends text bodies as bytes, not an AMQP string value", async () => {
+    await service.send(queue, buildFromTemplate(template(), 1));
+    const { session, mine } = await receiveMine(main, 1);
+    await session.close();
+
+    const body = only(mine).body;
+    expect(body).toBeInstanceOf(Uint8Array);
+    expect(JSON.parse(Buffer.from(body as Uint8Array).toString("utf8"))).toMatchObject({ ref: expect.any(String) });
+  });
+
+  /** Resubmits a JSON message from the DLQ. Expected: the body arrives back as the same bytes, not a re-encoded AMQP map. */
+  it("resubmits the original body bytes", async () => {
+    await service.send(queue, buildFromTemplate(template(), 1));
+    const first = await receiveMine(main, 1);
+    const sent = only(first.mine);
+    const original = Buffer.from(sent.body as Uint8Array).toString("utf8");
+    await first.session.deadLetter(sent, "integration-test", "forced");
+    await first.session.close();
+
+    const dead = await receiveMine(dlq, 1);
+    expect(await dead.session.resubmit(dead.mine, { regenerateMessageId: true })).toEqual({ resubmitted: 1, failures: [] });
+    await dead.session.close();
+
+    const back = await receiveMine(main, 1);
+    await back.session.close();
+    const returned = only(back.mine).body;
+    expect(returned).toBeInstanceOf(Uint8Array);
+    expect(Buffer.from(returned as Uint8Array).toString("utf8")).toBe(original);
   });
 
   /** Dead-letter two messages, then resubmit from the DLQ. Expected: DLQ shows the reason; messages return to the queue; DLQ ends empty. */

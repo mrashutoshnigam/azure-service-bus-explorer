@@ -2,7 +2,7 @@
   "name": "service-bus-explorer",
   "displayName": "Service Bus Explorer",
   "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
-  "version": "0.0.1",
+  "version": "0.0.3",
   "publisher": "your-publisher-id",
   "license": "MIT",
   "engines": {
