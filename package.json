@@ -4,7 +4,7 @@
   "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
   "icon": "media/icon.png",
   "version": "0.0.4",
-  "publisher": "your-publisher-id",
+  "publisher": "mrashutoshnigam",
   "license": "MIT",
   "engines": {
     "vscode": "^1.90.0"
