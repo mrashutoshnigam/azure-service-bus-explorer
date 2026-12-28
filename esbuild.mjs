@@ -15,9 +15,21 @@ const options = {
   minify: !watch,
 };
 
+/** Webview bundles: browser IIFE scripts and their CSS, served from dist/webview (the only localResourceRoot). */
+/** @type {import("esbuild").BuildOptions} */
+const webviewOptions = {
+  entryPoints: ["src/ui/webview/entity.ts", "src/ui/webview/entity.css"],
+  bundle: true,
+  outdir: "dist/webview",
+  format: "iife",
+  platform: "browser",
+  target: "es2022",
+  sourcemap: true,
+  minify: !watch,
+};
+
 if (watch) {
-  const ctx = await context(options);
-  await ctx.watch();
+  await Promise.all([options, webviewOptions].map(async (o) => (await context(o)).watch()));
 } else {
-  await build(options);
+  await Promise.all([build(options), build(webviewOptions)]);
 }

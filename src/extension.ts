@@ -1,6 +1,8 @@
 import * as vscode from "vscode";
 import { describeError, parseConnectionString } from "./services";
 import { ConnectionStore } from "./ui/connectionStore";
+import { panelTargetFor } from "./ui/entityController";
+import { EntityPanels } from "./ui/entityPanel";
 import { ExplorerTree } from "./ui/explorerTree";
 import { GatewayRegistry } from "./ui/gatewayRegistry";
 import type { TreeNode } from "./ui/treeModel";
@@ -13,6 +15,7 @@ export function activate(context: vscode.ExtensionContext): void {
   gateways = new GatewayRegistry(store);
   const registry = gateways;
   const tree = new ExplorerTree(store, registry);
+  const panels = new EntityPanels(context.extensionUri, registry);
 
   const command = (id: string, run: (node?: TreeNode) => Promise<void> | void) =>
     vscode.commands.registerCommand(`serviceBusExplorer.${id}`, async (node?: TreeNode) => {
@@ -25,6 +28,7 @@ export function activate(context: vscode.ExtensionContext): void {
 
   context.subscriptions.push(
     tree,
+    panels,
     vscode.window.createTreeView("serviceBusExplorer.view", { treeDataProvider: tree, showCollapseAll: true }),
     command("addConnection", async () => {
       const info = await addConnection(store);
@@ -39,6 +43,7 @@ export function activate(context: vscode.ExtensionContext): void {
         "Remove",
       );
       if (confirmed !== "Remove") return;
+      panels.closeConnection(target.id);
       await registry.dispose(target.id);
       await store.remove(target.id);
       tree.refresh();
@@ -54,6 +59,12 @@ export function activate(context: vscode.ExtensionContext): void {
       if (name === undefined) return;
       await store.rename(target.id, name);
       tree.refresh(target.id);
+    }),
+    command("open", async (node) => {
+      const target = node && panelTargetFor(node);
+      if (!target) return;
+      const name = store.list().find((c) => c.id === target.connectionId)?.name ?? "";
+      await panels.show(target, name);
     }),
     command("refresh", async (node) => {
       if (node) {

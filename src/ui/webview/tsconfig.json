@@ -1,0 +1,12 @@
+{
+  // Webview scripts: DOM types. "node" is listed only because the imported protocol types reach
+  // services/ in the type graph; webviews import types only, and the browser esbuild bundle fails
+  // on any Node built-in, so no Node code can ship to a webview.
+  "extends": "../../../tsconfig.json",
+  "compilerOptions": {
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["./*.ts"],
+  "exclude": []
+}

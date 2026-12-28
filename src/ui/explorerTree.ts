@@ -47,6 +47,9 @@ export class ExplorerTree implements vscode.TreeDataProvider<TreeNode>, vscode.D
         ? new vscode.ThemeIcon("error", new vscode.ThemeColor("errorForeground"))
         : new vscode.ThemeIcon(view.icon);
     if (node.kind === "notice") item.tooltip = node.message;
+    if (node.kind === "queue" || node.kind === "subscription" || node.kind === "deadLetter") {
+      item.command = { command: "serviceBusExplorer.open", title: "Open", arguments: [node] };
+    }
     if (node.kind === "notice" && node.retry) {
       item.command = { command: "serviceBusExplorer.refresh", title: "Retry", arguments: [node] };
     }
