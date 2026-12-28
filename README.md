@@ -71,3 +71,13 @@ export SB_DISCOVERY_CONNECTION_STRING='<real namespace, Manage key>'
 npm run test:integration
 ```
 **Warning: the tests delete every message in the test queue and its dead-letter queue, before and after each test.** Never point them at a queue holding data you need.
+
+## Releasing
+
+Set the new `version` in `package.json` (`npm version <version> --no-git-tag-version`), commit it to `master`, then push a matching tag:
+
+```bash
+git tag v<version>
+git push origin v<version>
+```
+`.github/workflows/publish.yml` then tests and publishes to the VS Code Marketplace. It uses trusted publishing (OIDC), so there is no token secret; the publisher needs a trusted publishing policy for this repository and `publish.yml`.
