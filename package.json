@@ -1,8 +1,9 @@
 {
   "name": "service-bus-explorer",
-  "displayName": "Service Bus Explorer",
+  "displayName": "Azure Service Bus Explorer",
   "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
-  "version": "0.0.3",
+  "icon": "media/icon.png",
+  "version": "0.0.4",
   "publisher": "your-publisher-id",
   "license": "MIT",
   "engines": {
@@ -18,7 +19,7 @@
       "activitybar": [
         {
           "id": "serviceBusExplorerSidebar",
-          "title": "Service Bus Explorer",
+          "title": "Azure Service Bus Explorer",
           "icon": "media/service-bus.svg"
         }
       ]

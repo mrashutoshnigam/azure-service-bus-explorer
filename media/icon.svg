@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0078D4"/>
+      <stop offset="1" stop-color="#005BA1"/>
+    </linearGradient>
+    <linearGradient id="env" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#C3F1FF"/>
+    </linearGradient>
+  </defs>
+  <rect x="4" y="4" width="120" height="120" rx="22" fill="url(#bg)"/>
+  <!-- queue: three stacked messages -->
+  <rect x="84" y="28" width="26" height="72" rx="6" fill="#50E6FF"/>
+  <path d="M84 52h26M84 76h26" stroke="#0078D4" stroke-width="4"/>
+  <!-- envelope -->
+  <rect x="16" y="40" width="50" height="38" rx="5" fill="url(#env)"/>
+  <path d="M18 43 41 62l23-19" fill="none" stroke="#0078D4" stroke-width="4" stroke-linejoin="round"/>
+  <!-- flow arrow into the queue -->
+  <path d="M68 59h10" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  <path d="m73 51 8 8-8 8" fill="none" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- outgoing lines -->
+  <path d="M16 90h50M16 102h34" stroke="#FFFFFF" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
+</svg>

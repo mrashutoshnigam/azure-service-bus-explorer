@@ -1,4 +1,4 @@
-# Service Bus Explorer (VS Code extension)
+# Azure Service Bus Explorer (VS Code extension)
 
 Browse an Azure Service Bus namespace from VS Code: see queues, topics and subscriptions with message counts, peek and receive messages, complete / abandon / dead-letter them, resubmit from the dead-letter queue, and send single or batched messages with `{{placeholders}}`.
 
@@ -13,7 +13,7 @@ Or open this folder in VS Code and press **F5** to run it in an Extension Develo
 
 ## Use
 
-1. Click the **Service Bus Explorer** icon in the activity bar, then **Add Connection** and paste a connection string. It is stored only in VS Code's secret storage and is never shown or logged.
+1. Click the **Azure Service Bus Explorer** icon in the activity bar, then **Add Connection** and paste a connection string. It is stored only in VS Code's secret storage and is never shown or logged.
 2. Expand the connection to list **Queues** and **Topics**. Listing needs a key with **Manage** rights; Send/Listen keys can message but not list. A connection string with `EntityPath` is scoped to one entity and cannot list the namespace.
 3. Click a queue, subscription or **Dead-letter** node to open it in a panel.
 
