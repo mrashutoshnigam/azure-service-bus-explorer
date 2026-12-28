@@ -143,7 +143,8 @@
     "typecheck": "tsc --noEmit && tsc --noEmit -p src/ui/webview",
     "test": "vitest run test/unit",
     "test:integration": "vitest run test/integration",
-    "package": "vsce package"
+    "package": "vsce package --no-dependencies --allow-missing-repository --skip-license",
+    "vscode:prepublish": "npm run build"
   },
   "dependencies": {
     "@azure/service-bus": "^7.9.5",
