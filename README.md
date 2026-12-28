@@ -72,6 +72,32 @@ Open the **Dead-letter** view, switch to **Receive**, tick the messages and sele
 
 ![Dead-lettered messages locked for review, with the failure reason and the Resubmit action](media/screenshots/dead-letter.png)
 
+## Work with topics and subscriptions
+
+A topic does not store messages itself. It passes a copy of each message to every subscription whose rules match, so you **send to the topic** and **read from a subscription**.
+
+### Send a message to a topic
+
+1. Expand **Topics**, right-click the topic and select **Send Message**.
+
+   ![Right-click menu on the order-events topic](media/screenshots/topic-menu.png)
+
+2. Fill in the body and any properties your subscription rules filter on, such as **Subject** or application properties.
+3. Check the preview, then select **Send**.
+
+   ![Sending a message to the order-events topic](media/screenshots/topic-send.png)
+
+### Read messages from a subscription
+
+1. Expand the topic to see its subscriptions, each with its own active and dead-letter counts.
+2. Select a subscription to peek at its messages. Peek, Receive and the dead-letter view work as they do for a queue.
+
+![Peeking at messages in the billing subscription of the order-events topic](media/screenshots/subscription.png)
+
+Each subscription holds its own copies. Completing a message in one subscription does not remove it from the others. **Send…** in a subscription panel sends to the **topic**, so other matching subscriptions receive the message too.
+
+**A message did not arrive?** Select **Refresh** first. If it is still missing, check the subscription's rules in the Azure portal: a message that matches no rule is not delivered to that subscription.
+
 ## Send messages
 
 Right-click a queue or topic and select **Send Message**, or select **Send…** in an open panel. Choose a single message, a template repeated N times, or a JSON array in which each item overrides the form. The preview shows the first two messages with their placeholders filled in.
