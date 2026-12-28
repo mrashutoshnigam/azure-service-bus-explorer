@@ -1,0 +1,39 @@
+{
+  "name": "service-bus-explorer",
+  "displayName": "Service Bus Explorer",
+  "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
+  "version": "0.0.1",
+  "publisher": "your-publisher-id",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "main": "./dist/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "serviceBusExplorer.testConnection",
+        "title": "Service Bus: Test Connection (list queues and topics)"
+      }
+    ]
+  },
+  "scripts": {
+    "build": "node esbuild.mjs",
+    "watch": "node esbuild.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run test/unit",
+    "test:integration": "vitest run test/integration",
+    "package": "vsce package"
+  },
+  "dependencies": {
+    "@azure/service-bus": "^7.9.5",
+    "long": "^5.2.3"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "@types/vscode": "^1.90.0",
+    "@vscode/vsce": "^3.0.0",
+    "esbuild": "^0.24.0",
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}
