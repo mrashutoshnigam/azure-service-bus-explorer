@@ -24,6 +24,9 @@ const webviewOptions = {
   format: "iife",
   platform: "browser",
   target: "es2022",
+  // The codicon font is copied next to the CSS (hashed name) and loaded under the CSP's font-src.
+  loader: { ".ttf": "file" },
+  assetNames: "[name]-[hash]",
   sourcemap: true,
   minify: !watch,
 };

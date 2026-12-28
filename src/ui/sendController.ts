@@ -2,6 +2,7 @@ import { MessageTooLargeError, PartialSendError, describeError } from "../servic
 import type { ServiceBusService } from "../services/service";
 import type { PanelEntity } from "./entityController";
 import {
+  MAX_RECENT_FORMS,
   buildMessages,
   defaultSendForm,
   parseSendIn,
@@ -30,6 +31,7 @@ export class SendController {
   private readonly target: SendTarget;
   private readonly host: SendHost;
   private readonly onFormChange: (form: SendForm) => void;
+  private readonly recent: SendForm[];
   private form: SendForm;
   private sending = false;
 
@@ -40,12 +42,15 @@ export class SendController {
     /** Last form used for this entity in this session, if any. */
     form?: SendForm;
     onFormChange?: (form: SendForm) => void;
+    /** Recently sent forms, newest first. Shared between panels and updated in place after each successful send. */
+    recent?: SendForm[];
   }) {
     this.service = options.service;
     this.target = options.target;
     this.host = options.host;
     this.form = options.form ?? defaultSendForm();
     this.onFormChange = options.onFormChange ?? (() => undefined);
+    this.recent = options.recent ?? [];
   }
 
   /** Validates and runs one webview message. Never throws: failures are posted as `sendError`. */
@@ -61,7 +66,7 @@ export class SendController {
     }
     switch (message.type) {
       case "ready":
-        this.host.post({ type: "init", target: this.target, form: this.form });
+        this.host.post({ type: "init", target: this.target, form: this.form, recent: this.recent });
         this.host.post({ type: "preview", ...previewForm(this.form) });
         return;
       case "preview":
@@ -80,6 +85,14 @@ export class SendController {
     this.onFormChange(form);
   }
 
+  /** Moves `form` to the front of the shared recent list (dropping an identical older entry) and caps it. */
+  private addRecent(form: SendForm): void {
+    const key = JSON.stringify(form);
+    const kept = this.recent.filter((f) => JSON.stringify(f) !== key);
+    this.recent.splice(0, this.recent.length, form, ...kept.slice(0, MAX_RECENT_FORMS - 1));
+    this.host.post({ type: "recent", forms: this.recent });
+  }
+
   private async send(form: SendForm): Promise<void> {
     if (this.sending) {
       this.host.post({ type: "sendError", message: "A send is already in progress. Wait for it to finish." });
@@ -95,6 +108,7 @@ export class SendController {
         this.service.send(this.target.entityPath, messages),
       );
       this.host.post({ type: "result", sent: result.sent, batches: result.batches });
+      this.addRecent(form);
     } catch (error) {
       this.host.post({
         type: "sendError",

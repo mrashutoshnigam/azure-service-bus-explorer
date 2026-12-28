@@ -73,11 +73,15 @@ export type SendIn = { type: "ready" } | { type: "preview"; form: SendForm } | {
 
 /** Host → webview. */
 export type SendOut =
-  | { type: "init"; target: SendTarget; form: SendForm }
+  | { type: "init"; target: SendTarget; form: SendForm; recent: SendForm[] }
+  | { type: "recent"; forms: SendForm[] }
   | ({ type: "preview" } & PreviewDto)
   | { type: "busy"; on: boolean }
   | { type: "result"; sent: number; batches: number }
   | { type: "sendError"; message: string; sent?: number; total?: number; index?: number };
+
+/** How many successfully sent forms are kept as "recent templates" (in memory, per session). */
+export const MAX_RECENT_FORMS = 5;
 
 /** Upper bound on application-property rows (sanity limit on untrusted input). */
 export const MAX_PROPERTIES = 100;

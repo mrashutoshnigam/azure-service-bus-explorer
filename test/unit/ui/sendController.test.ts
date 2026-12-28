@@ -20,7 +20,7 @@ class FakeHost implements SendHost {
   }
 }
 
-function setup(remembered?: SendForm) {
+function setup(remembered?: SendForm, recent: SendForm[] = []) {
   const gateway = new FakeGateway();
   const host = new FakeHost();
   const saved: SendForm[] = [];
@@ -30,8 +30,9 @@ function setup(remembered?: SendForm) {
     host,
     form: remembered,
     onFormChange: (form) => saved.push(form),
+    recent,
   });
-  return { gateway, host, controller, saved };
+  return { gateway, host, controller, saved, recent };
 }
 
 const repeat = (count: number): SendForm => ({ ...defaultSendForm(), mode: "repeat", body: "{{id}}", count });
@@ -41,8 +42,33 @@ describe("SendController", () => {
   it("initialises with the default form and a preview", async () => {
     const { host, controller } = setup();
     await controller.handle({ type: "ready" });
-    expect(host.last("init")).toEqual({ type: "init", target: { entityPath: "q1", kind: "queue" }, form: defaultSendForm() });
+    expect(host.last("init")).toEqual({ type: "init", target: { entityPath: "q1", kind: "queue" }, form: defaultSendForm(), recent: [] });
     expect(host.last("preview")?.items).toHaveLength(1);
+  });
+
+  /** Recent templates already in the shared list. Expected: init carries them, newest first. */
+  it("initialises with the shared recent templates", async () => {
+    const { host, controller } = setup(undefined, [repeat(2), repeat(1)]);
+    await controller.handle({ type: "ready" });
+    expect(host.last("init")?.recent).toEqual([repeat(2), repeat(1)]);
+  });
+
+  /** Successful sends. Expected: each form moves to the front of the shared list, duplicates collapse, max 5 kept, and `recent` is posted. */
+  it("records successful sends as recent templates (deduped, newest first, max 5)", async () => {
+    const { host, controller, recent } = setup();
+    for (const n of [1, 2, 3, 4, 5, 6, 2]) await controller.handle({ type: "send", form: repeat(n) });
+    expect(recent.map((f) => f.count)).toEqual([2, 6, 5, 4, 3]);
+    expect(host.last("recent")?.forms.map((f) => f.count)).toEqual([2, 6, 5, 4, 3]);
+  });
+
+  /** A send that fails. Expected: nothing added to the recent list. */
+  it("does not record failed sends", async () => {
+    const { gateway, controller, recent } = setup();
+    gateway.senderFactory = () => {
+      throw new Error("boom");
+    };
+    await controller.handle({ type: "send", form: repeat(1) });
+    expect(recent).toEqual([]);
   });
 
   /** A remembered form. Expected: init carries it, so values survive closing and reopening the panel. */

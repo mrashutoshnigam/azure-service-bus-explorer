@@ -1,160 +1,232 @@
-/* Send panel. Shares the entity panel's base styles (bundled in by esbuild); --vscode-* variables only. */
+/* Send panel. Builds on the shared base in entity.css (bundled in by esbuild); --vscode-* variables only. */
 @import "./entity.css";
-
-fieldset {
-  margin: 10px 0;
-  padding: 6px 10px 10px;
-  border: 1px solid var(--vscode-panel-border);
-}
-
-fieldset.mode {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-}
-
-legend {
-  padding: 0 4px;
-  font-weight: 600;
-}
 
 .columns {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 20px;
+  gap: var(--space-4);
   align-items: start;
 }
 
-@media (max-width: 800px) {
+@media (max-width: 860px) {
   .columns {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-.field {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  margin: 8px 0;
+.editor {
+  display: grid;
+  gap: var(--space-4);
+  min-width: 0;
+}
+
+/* The preview follows the form while it scrolls. */
+.preview {
+  position: sticky;
+  top: var(--space-4);
+  max-height: calc(100vh - 2 * var(--space-4));
+  overflow: auto;
+}
+
+.preview article + article {
+  margin-top: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--border);
+}
+
+.preview pre.code {
+  max-height: 40vh;
+}
+
+.preview dl.kv-list {
+  margin-top: var(--space-2);
+}
+
+.target {
+  word-break: break-all;
+}
+
+.recent {
+  display: inline-flex;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--muted);
+}
+
+.recent select {
+  max-width: 360px;
 }
 
 .row {
   display: flex;
   flex-wrap: wrap;
-  gap: 16px;
-  align-items: end;
+  gap: var(--space-3);
+  align-items: flex-end;
+}
+
+.field {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.field label {
+  font-size: 0.9em;
+  color: var(--muted);
 }
 
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  column-gap: 12px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
 }
 
 .inline {
   display: flex;
-  gap: 6px;
+  gap: var(--space-2);
 }
 
-input[type="text"],
-input[type="number"],
-select,
-textarea {
-  box-sizing: border-box;
-  padding: 3px 4px;
-  border: 1px solid var(--vscode-input-border, transparent);
-  color: var(--vscode-input-foreground);
+.inline input {
+  flex: 1;
+  min-width: 0;
+}
+
+details summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+details summary:hover {
+  color: var(--vscode-foreground);
+}
+
+.placeholders {
+  margin-top: var(--space-3);
+}
+
+.placeholders dl {
+  margin: var(--space-2) 0;
+}
+
+/* ---------- code editor ---------- */
+
+.code-editor {
+  margin-top: var(--space-3);
+  border: 1px solid var(--vscode-input-border, var(--border));
+  border-radius: var(--radius-sm);
   background: var(--vscode-input-background);
-  font: inherit;
 }
 
-input[type="text"],
-textarea {
+.code-editor:focus-within {
+  border-color: var(--vscode-focusBorder);
+}
+
+.editor-tools {
+  display: flex;
+  gap: var(--space-1);
+  justify-content: flex-end;
+  padding: 2px var(--space-1);
+  border-bottom: 1px solid var(--border);
+}
+
+.editor-tools .btn {
+  min-height: 24px;
+  font-size: 0.9em;
+}
+
+textarea.code-input {
+  display: block;
   width: 100%;
-}
-
-input[type="number"] {
-  width: 10em;
-}
-
-select {
-  color: var(--vscode-dropdown-foreground, var(--vscode-input-foreground));
-  background: var(--vscode-dropdown-background, var(--vscode-input-background));
-  border-color: var(--vscode-dropdown-border, transparent);
-}
-
-textarea.mono {
+  min-height: 120px;
+  padding: var(--space-3);
+  border: none;
+  border-radius: 0;
   resize: vertical;
+  background: transparent;
   font-family: var(--vscode-editor-font-family);
   font-size: var(--vscode-editor-font-size);
+  line-height: 1.5;
+  tab-size: 2;
 }
 
-details {
-  margin: 8px 0;
+textarea.code-input:focus {
+  outline: none;
 }
 
-summary {
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.placeholders dl,
-.preview dl {
-  display: grid;
-  grid-template-columns: max-content 1fr;
-  gap: 2px 12px;
-  margin: 6px 0;
-}
-
-dd {
+.json-hint {
+  display: none;
+  gap: 6px;
+  align-items: center;
   margin: 0;
-  word-break: break-all;
+  padding: var(--space-1) var(--space-3);
+  border-top: 1px solid var(--border);
+  font-size: 0.9em;
+  color: var(--warn);
 }
 
-dt {
-  color: var(--vscode-descriptionForeground);
+.json-hint.visible {
+  display: flex;
 }
 
-.properties table {
+/* ---------- properties ---------- */
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-3);
+}
+
+.section-head h2 {
+  margin: 0;
+}
+
+table.kv.edit {
+  border: none;
+}
+
+table.kv.edit th,
+table.kv.edit td {
+  padding: var(--space-1) var(--space-1) var(--space-1) 0;
+  border: none;
+  background: transparent;
+}
+
+table.kv.edit input,
+table.kv.edit select {
   width: 100%;
 }
 
-.properties td {
-  max-width: none;
-  padding: 2px 4px 2px 0;
+table.kv.edit td.type {
+  width: 110px;
 }
 
-.properties button {
-  margin-top: 6px;
-}
+/* ---------- send bar ---------- */
 
-.preview article {
-  margin: 8px 0 14px;
-}
-
-.preview h3 {
-  margin: 0 0 4px;
-  font-size: 1em;
-}
-
-.actions {
+.send-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
   display: flex;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: var(--space-3);
   align-items: center;
-  margin-top: 12px;
+  margin: var(--space-4) calc(-1 * var(--space-5)) 0;
+  padding: var(--space-3) var(--space-5);
+  border-top: 1px solid var(--border);
+  background: var(--vscode-editor-background);
 }
 
-.actions .live {
+.send-bar #send {
+  min-width: 120px;
+}
+
+.send-bar .live {
   flex: 1;
+  min-width: 240px;
 }
 
-.target {
-  font-weight: 600;
-  color: var(--vscode-foreground);
-  word-break: break-all;
-}
-
-.ok {
-  border-left-color: var(--vscode-testing-iconPassed, var(--vscode-textLink-foreground)) !important;
+.send-bar .callout {
+  margin: 0;
 }
