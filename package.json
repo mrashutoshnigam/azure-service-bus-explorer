@@ -3,7 +3,7 @@
   "displayName": "Azure Service Bus Lens",
   "description": "Browse, peek, receive and send Azure Service Bus messages from VS Code.",
   "icon": "media/icon.png",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "publisher": "mrashutoshnigam",
   "license": "MIT",
   "repository": {
