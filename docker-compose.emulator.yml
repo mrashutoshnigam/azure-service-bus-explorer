@@ -3,6 +3,7 @@
 #   export ACCEPT_EULA=Y MSSQL_SA_PASSWORD='<strong password>'
 #   docker compose -f docker-compose.emulator.yml up -d
 # AMQP on 5672, management (HTTP) on 5300.
+# Connection string: Endpoint=sb://localhost;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=SAS_KEY_VALUE;UseDevelopmentEmulator=true;
 name: sb-explorer-emulator
 services:
   emulator:
