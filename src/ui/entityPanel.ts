@@ -14,6 +14,8 @@ export class EntityPanels implements vscode.Disposable {
   constructor(
     private readonly extensionUri: vscode.Uri,
     private readonly gateways: GatewayRegistry,
+    /** Opens the send panel for an entity (wired to SendPanels by the extension). */
+    private readonly openSend: (connectionId: string, entity: PanelTarget["entity"], connectionName: string) => void,
   ) {}
 
   /** Shows the panel for `target`, creating it if needed. */
@@ -43,7 +45,7 @@ export class EntityPanels implements vscode.Disposable {
       entity: target.entity,
       deadLetter: target.deadLetter,
       header: target.header,
-      host: new PanelHost(panel),
+      host: new PanelHost(panel, () => this.openSend(target.connectionId, target.entity, connectionName)),
     });
     this.open.set(key, { panel, controller });
 
@@ -88,7 +90,10 @@ function panelTitle(target: PanelTarget): string {
 
 /** {@link EntityHost} backed by a webview panel and VS Code dialogs. */
 class PanelHost implements EntityHost {
-  constructor(private readonly panel: vscode.WebviewPanel) {}
+  constructor(
+    private readonly panel: vscode.WebviewPanel,
+    readonly openSend: () => void,
+  ) {}
 
   post(message: EntityOut): void {
     // Rejected while the webview is hidden; the webview re-requests everything on `ready`.

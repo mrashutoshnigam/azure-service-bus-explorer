@@ -1,0 +1,160 @@
+/* Send panel. Shares the entity panel's base styles (bundled in by esbuild); --vscode-* variables only. */
+@import "./entity.css";
+
+fieldset {
+  margin: 10px 0;
+  padding: 6px 10px 10px;
+  border: 1px solid var(--vscode-panel-border);
+}
+
+fieldset.mode {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+legend {
+  padding: 0 4px;
+  font-weight: 600;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 8px 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: 12px;
+}
+
+.inline {
+  display: flex;
+  gap: 6px;
+}
+
+input[type="text"],
+input[type="number"],
+select,
+textarea {
+  box-sizing: border-box;
+  padding: 3px 4px;
+  border: 1px solid var(--vscode-input-border, transparent);
+  color: var(--vscode-input-foreground);
+  background: var(--vscode-input-background);
+  font: inherit;
+}
+
+input[type="text"],
+textarea {
+  width: 100%;
+}
+
+input[type="number"] {
+  width: 10em;
+}
+
+select {
+  color: var(--vscode-dropdown-foreground, var(--vscode-input-foreground));
+  background: var(--vscode-dropdown-background, var(--vscode-input-background));
+  border-color: var(--vscode-dropdown-border, transparent);
+}
+
+textarea.mono {
+  resize: vertical;
+  font-family: var(--vscode-editor-font-family);
+  font-size: var(--vscode-editor-font-size);
+}
+
+details {
+  margin: 8px 0;
+}
+
+summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.placeholders dl,
+.preview dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 2px 12px;
+  margin: 6px 0;
+}
+
+dd {
+  margin: 0;
+  word-break: break-all;
+}
+
+dt {
+  color: var(--vscode-descriptionForeground);
+}
+
+.properties table {
+  width: 100%;
+}
+
+.properties td {
+  max-width: none;
+  padding: 2px 4px 2px 0;
+}
+
+.properties button {
+  margin-top: 6px;
+}
+
+.preview article {
+  margin: 8px 0 14px;
+}
+
+.preview h3 {
+  margin: 0 0 4px;
+  font-size: 1em;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 12px;
+}
+
+.actions .live {
+  flex: 1;
+}
+
+.target {
+  font-weight: 600;
+  color: var(--vscode-foreground);
+  word-break: break-all;
+}
+
+.ok {
+  border-left-color: var(--vscode-testing-iconPassed, var(--vscode-textLink-foreground)) !important;
+}

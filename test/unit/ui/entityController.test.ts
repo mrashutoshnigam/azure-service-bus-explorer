@@ -18,6 +18,11 @@ class FakeHost implements EntityHost {
   confirmAnswers: boolean[] = [];
   deadLetterAnswer: { reason?: string; description?: string } | undefined = { reason: "bad", description: "why" };
   readonly runs: { title: string; cancellable: boolean }[] = [];
+  sendOpened = 0;
+
+  openSend(): void {
+    this.sendOpened++;
+  }
 
   post(message: EntityOut): void {
     this.posts.push(message);
@@ -360,6 +365,22 @@ describe("EntityController: resubmit", () => {
     expect(report?.text).toMatch(/Resubmitted 1 of 2/);
     expect(report?.failures).toMatchObject([{ seq: "6" }]);
     expect(host.last("removed")?.seq).toEqual(["5", "6"]);
+  });
+});
+
+describe("EntityController: send", () => {
+  /** Send clicked while a receive is running. Expected: the send panel opens anyway (it does not touch this panel's state). */
+  it("opens the send panel even while busy", async () => {
+    const { gateway, host, controller } = setup();
+    let release!: () => void;
+    gateway.receiver.peek = () => new Promise((resolve) => (release = () => resolve([])));
+    const ready = controller.handle({ type: "ready" });
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    await controller.handle({ type: "openSend" });
+    expect(host.sendOpened).toBe(1);
+    expect(host.last("error")).toBeUndefined();
+    release();
+    await ready;
   });
 });
 

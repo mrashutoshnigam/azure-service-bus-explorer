@@ -29,6 +29,8 @@ export interface EntityHost {
   promptDeadLetter(): Promise<{ reason?: string; description?: string } | undefined>;
   /** Runs `task` with progress UI; a cancellable run shows a Cancel button wired to `signal`. */
   run<T>(title: string, task: (signal: AbortSignal) => Promise<T>, cancellable?: boolean): Promise<T>;
+  /** Opens the send panel for this entity (a subscription sends to its topic). */
+  openSend(): void;
 }
 
 /** How long one Receive click waits for messages to arrive. */
@@ -88,6 +90,11 @@ export class EntityController {
       message = parseEntityIn(raw);
     } catch (error) {
       this.host.post({ type: "error", message: describeError(error) });
+      return;
+    }
+    if (message.type === "openSend") {
+      // Opens another panel; touches none of this panel's state, so it is allowed while busy.
+      this.host.openSend();
       return;
     }
     if (this.busy) {

@@ -46,6 +46,12 @@
         "icon": "$(go-to-file)"
       },
       {
+        "command": "serviceBusExplorer.sendMessage",
+        "title": "Send Message",
+        "category": "Service Bus",
+        "icon": "$(send)"
+      },
+      {
         "command": "serviceBusExplorer.addConnection",
         "title": "Add Connection",
         "category": "Service Bus",
@@ -90,6 +96,11 @@
           "group": "0_open@1"
         },
         {
+          "command": "serviceBusExplorer.sendMessage",
+          "when": "view == serviceBusExplorer.view && viewItem =~ /^(queue|topic)$/",
+          "group": "0_open@2"
+        },
+        {
           "command": "serviceBusExplorer.refresh",
           "when": "view == serviceBusExplorer.view && viewItem =~ /^(connection|queue|topic|subscription|error)$/",
           "group": "inline"
@@ -117,6 +128,10 @@
         },
         {
           "command": "serviceBusExplorer.open",
+          "when": "false"
+        },
+        {
+          "command": "serviceBusExplorer.sendMessage",
           "when": "false"
         }
       ]
